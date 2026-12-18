@@ -2,6 +2,8 @@
 
 [Try CreditFlow · loan application and decision simulator](creditflow/README.md)
 
+Customer app previews · [繁中手機版](docs/creditflow/mobile.jpg) · [Desktop calculator](docs/creditflow/desktop.jpg) · [Counteroffer](docs/creditflow/offer.jpg)
+
 ## Project summary
 
 This project develops and evaluates an interpretable consumer credit application scorecard using **Lending Club Data**. Exploratory analysis covers **2,925,492 loans** originated between June 2007 and September 2020. Model estimation uses **86,624 individual standard-policy loans from 2010–2012**, followed by comparisons on later origination cohorts.
