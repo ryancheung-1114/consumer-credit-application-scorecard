@@ -34,6 +34,9 @@ jobs:
           python creditflow/check_lending.py
       - name: Check Streamlit in Chromium
         run: |
+          if [ "${{ matrix.python }}" = "3.14" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          fi
           python -m playwright install chromium
           python -m streamlit run creditflow/app.py --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false &
           server=$!

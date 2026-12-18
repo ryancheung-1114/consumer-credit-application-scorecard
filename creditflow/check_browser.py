@@ -9,6 +9,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     browser = playwright.chromium.launch()
     page = browser.new_page()
     page.on("pageerror", lambda exc: print("Browser error:", exc))
+    page.set_viewport_size({"width": 1280, "height": 1024})
     page.goto("http://127.0.0.1:8501")
     frame = page.frame_locator('iframe[src*="creditflow"]')
     expect(frame.locator("#mode")).to_contain_text("Customer demo", timeout=30000)
@@ -17,6 +18,9 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     def layout():
         size = frame.locator("body").evaluate("el => [el.scrollWidth, el.clientWidth]")
         assert size[0] <= size[1]+1, size
+        if size[1] <= 760:
+            assert frame.locator("#estimate").bounding_box()["width"] >= size[1]-36
+            assert frame.locator("#submit").bounding_box()["width"] >= size[1]-36
         assert frame.locator("#loan").evaluate("""el=>[...el.querySelectorAll('button,select')].every(
             b=>b.scrollWidth<=b.clientWidth+2)""")
     def shot(name):
@@ -43,6 +47,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     frame.locator('[data-amount="10000"]').click()
     frame.locator("#t60").click()
     expect(frame.locator("#payment")).to_have_text("$232.68")
+    expect(frame.locator("#i60")).to_contain_text("$3,961.04")
     frame.locator("#t36").click()
     frame.locator("#submit").click()
     frame.locator("#income").fill("0")
@@ -72,7 +77,9 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     expect(frame.locator("#heading")).to_have_text("私人貸款試算")
     expect(frame.locator("#amount")).to_have_value("25,000")
     layout()
+    page.set_viewport_size({"width":390,"height":1350})
     shot("MOBILE")
+    page.set_viewport_size({"width":390,"height":844})
     frame.locator("#lang").click()
     check("Counteroffer")
     expect(frame.locator("#result")).to_contain_text("$8,700.00")
