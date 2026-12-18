@@ -1,25 +1,32 @@
-# CreditFlow | Unsecured personal loan simulator
+# CreditFlow | Two Streamlit apps
 
-A research demo of Module 2 (online application) and Module 3 (credit decision engine). Use fictional applicants only. The existing Lending Club study, trained scorecard and Python scoring code are unchanged.
+Only use fictional applicants. Both servers call the original Python scorecard through `lending.py`. Deploy the two entry points as separate apps from branch `creditflow-modules-2-3`. Leave the existing loan URL pointed at `creditflow/app.py`.
 
-## Start the app
+| Audience | Entry point | Capability |
+| --- | --- | --- |
+| Customer | `creditflow/app.py` | Estimate payment, check eligibility, accept a simulated offer, download application JSON |
+| Staff | [creditflow/risk_app.py](https://share.streamlit.io/deploy?repository=ryancheung-1114%2Fconsumer-credit-application-scorecard&branch=creditflow-modules-2-3&mainModule=creditflow%2Frisk_app.py) | Underwriting workbench, decision trace, officer review, strategy and monitoring |
 
-**Single file:** Download [web/index.html](web/index.html) using GitHub's Download raw file button. Open the saved file in a modern browser. It works offline, with no external assets, dependencies or real bureau calls. The file contains the full-precision model from `models/scorecard_spec.json`.
+## Deploy the staff console
 
-**Streamlit:** From the repository root, use a fresh Python 3.12 environment.
+[Create a separate Streamlit app](https://share.streamlit.io/deploy?repository=ryancheung-1114%2Fconsumer-credit-application-scorecard&branch=creditflow-modules-2-3&mainModule=creditflow%2Frisk_app.py). Confirm the branch, entry point and a distinct URL. In Advanced settings → Secrets set `RISK_PASSWORD` to a quoted, randomly generated string of at least 16 characters. Keep the value outside Git and use it only in the staff app. The console stays locked without it. Use Streamlit sharing settings to limit access to specific people. This demo gate is suitable for synthetic cases only. Source code and illustrative policy assumptions remain public.
+
+For local testing, set the staff secret in a private environment or local Streamlit secrets. In two terminals run the following after installing the dependencies.
 
 ```sh
 python -m pip install -r creditflow/requirements.txt
-python -m streamlit run creditflow/app.py
+python -m streamlit run creditflow/app.py --server.port 8501
+python -m streamlit run creditflow/risk_app.py --server.port 8502
 ```
-
-On Streamlit Community Cloud, select this branch and `creditflow/app.py` as the entry point. Use the app-specific requirements next to the entry point. The research requirements at the repository root are unchanged.
-
-In Streamlit, the form sends the six model inputs to the original `src/score.py::score_applications` via a Streamlit component. The page checks the returned bins, points, review flags, score and probability against the standalone implementation before applying the same JavaScript policy. Missing replies and discrepancies block the offer. The rest of the application and the decision stay in the browser. A page reload starts a new demo. No account, persistent loan booking or bank connection is involved.
 
 ## Walkthrough
 
-Choose a demo applicant and click **Check eligibility**. Open **Decision trace** for the calculations, reason codes and downloadable JSON. Modify any loan or income input to clear the previous result. An offer can be accepted in the simulated session only.
+1. In the customer demo, select LC-01, check eligibility, then click Download demo application. The customer receives a limited offer summary. The file contains application fields only.
+2. Sign in to the staff app. Import the JSON or use the seven built-in cases. Inputs are unverified demo data. The server replaces bureau fields from the selected fixture and reruns scoring. Identical imports reuse the same session case. For LC-04, verify the enquiry referral, enter an alias and rationale, then record a decision. Hard stops and incomplete reports block approval. Changing a limit repeats policy checks.
+3. Export the history before signing out. Reviews are session-local and never update the customer page. The demo uses no shared database or durable audit store. An officer alias is self-reported.
+4. In Risk strategy, compare all booked loans and each term separately. The cut-off simulator reads `results/cutoff_simulation.csv` and the model panel reads `results/holdout_metrics.csv`. Cut-off choices and hypothetical margins affect only the analysis. Historical outcomes and the session funnel are separate.
+
+The previous standalone [research demo](web/index.html) is retained as an offline reference for parity tests. The public server serves only the customer component in `customer/`.
 
 | Profile | Expected result with default inputs |
 |---|---|
@@ -39,15 +46,16 @@ Choose a demo applicant and click **Check eligibility**. Open **Decision trace**
 * Independent bankruptcy and income rules take priority, then data and bureau referrals, then the grade by unrounded contract probability. A/B/C use 10/14/19% nominal annual rates up to 8/14/20% P(Bad). Refer above 20% through 30%, decline above 30%. Missing utilisation has a trained model bin but still triggers a separate policy referral. Untrained bins always prevent automatic offers.
 * For USD 1,000–40,000 search down from the request in $100 increments. Compute monthly interest on declining principal, round instalments and interest to cents, adjust the final payment, then enforce a peak DSR of 40%. Check the economic hurdle on the largest affordable candidate. Reprice after a change of term. A change of amount alone leaves the five raw model fields unchanged.
 * Approximate loss = P(Bad) × 70% LGD × 60% of principal. Balance-years = sum of monthly opening principal / 12. Net = scheduled interest − 5.5% × balance-years − loss. Indicative RAROC = net / (10% × balance-years). Refer if net falls short of a 12% annual hurdle on those capital-years. This proxy ignores default timing, prepayment, foregone interest, recovery timing and taxes. It can overstate returns.
-* All policy decisions execute client-side for demonstration. Real underwriting would require controlled server-side decisions, independently validated data, approvals, security, fairness review and monitoring.
+* The hosted customer app evaluates the demo policy in Python. The historical offline reference uses JavaScript. Real underwriting would require controlled server-side decisions, independently validated data, approvals, security, fairness review and monitoring.
 
 ## Checks
 
 Run from the repository root with Node 18+ and the app requirements installed.
 
 ```sh
+python creditflow/check_lending.py
 node creditflow/check.cjs
 python creditflow/check_parity.py
 ```
 
-The first command compares the embedded specification with the repository JSON and checks rules, rounding, boundaries, resets and simulated UI events. The second compares all output columns to the original Python scorer over the published records, categories, cut points and missing or invalid states. When changing the model, replace the MODEL literal from the repository JSON and rerun both checks.
+The first command tests the shared server policy. The Node command compares the embedded specification with the repository JSON and checks rules, rounding, boundaries, resets and simulated UI events. The parity check compares all output columns to the original Python scorer over the published records, categories, cut points and missing or invalid states. When changing the model, replace the MODEL literal from the repository JSON and rerun both checks.
