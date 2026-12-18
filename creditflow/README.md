@@ -1,4 +1,4 @@
-# CreditFlow | Two Streamlit apps
+# RyanCredit | Two Streamlit apps
 
 Only use fictional applicants. Both servers call the original Python scorecard through `lending.py`. Deploy the two entry points as separate apps from branch `creditflow-modules-2-3`. Leave the existing loan URL pointed at `creditflow/app.py`.
 

@@ -1,6 +1,6 @@
 # Consumer Credit Application Scorecard
 
-[Try CreditFlow · loan application and decision simulator](creditflow/README.md)
+[Try RyanCredit · loan application and decision simulator](creditflow/README.md)
 
 Customer app previews · [繁中手機版](docs/creditflow/mobile.jpg) · [Desktop calculator](docs/creditflow/desktop.jpg) · [Counteroffer](docs/creditflow/offer.jpg)
 

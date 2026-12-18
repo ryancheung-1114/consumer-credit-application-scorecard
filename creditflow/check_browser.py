@@ -13,6 +13,8 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     page.goto("http://127.0.0.1:8501")
     frame = page.frame_locator('iframe[src*="creditflow"]')
     expect(frame.locator("#mode")).to_contain_text("Customer demo", timeout=30000)
+    expect(frame.locator(".brand")).to_have_text("RyanCredit")
+    expect(page).to_have_title("RyanCredit · Personal loan")
     expect(frame.locator("#traceTab")).to_have_count(0)
     expect(frame.locator("#payment")).to_have_text("$341.78")
     def layout():
@@ -30,7 +32,16 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
             assert min(sizes["card"],sizes["button"]) >= viewport-36, sizes
         assert frame.locator("#loan").evaluate("""el=>[...el.querySelectorAll('button,select')].every(
             b=>b.scrollWidth<=b.clientWidth+2)""")
+    def preview(name):
+        import base64, sys
+        if sys.version_info.minor != 14:
+            return
+        page.wait_for_timeout(550)
+        data=base64.b64encode(page.screenshot(type="jpeg", quality=72, full_page=True)).decode()
+        for i in range(0,len(data),4000):
+            print("PREVIEW_"+name+"="+data[i:i+4000])
     layout()
+    preview("DESKTOP")
     frame.locator("#plus").click()
     expect(frame.locator("#amount")).to_have_value("10,100")
     frame.locator("#minus").click()
@@ -73,8 +84,12 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     expect(frame.locator("#heading")).to_have_text("私人貸款試算")
     expect(frame.locator("#amount")).to_have_value("25,000")
     layout()
+    page.set_viewport_size({"width":390,"height":1350})
+    preview("MOBILE")
+    page.set_viewport_size({"width":390,"height":930})
     frame.locator("#lang").click()
     check("Counteroffer")
+    preview("OFFER")
     expect(frame.locator("#result")).to_contain_text("$8,700.00")
     frame.locator("#lang").click()
     expect(frame.locator("#result .status")).to_have_text("可獲批較低金額")
@@ -97,6 +112,8 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
             raise AssertionError(err.first.inner_text())
 
     try:
+        expect(risk.locator(".cf-head")).to_contain_text("RyanCredit")
+        expect(risk).to_have_title("RyanCredit · Risk Console")
         expect(risk.get_by_text("Decision trace",exact=True)).to_have_count(0)
         risk.get_by_label("Staff passphrase", exact=True).fill(os.environ["RISK_PASSWORD"])
         risk.get_by_role("button", name="Sign in",exact=True).click()

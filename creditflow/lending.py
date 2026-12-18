@@ -1,4 +1,4 @@
-"""Shared server-side policy for the two CreditFlow demo apps. Fictional data only."""
+"""Shared server-side policy for the two RyanCredit demo apps. Fictional data only."""
 import json
 import math
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Independent, password-gated CreditFlow staff demo. No production borrower data."""
+"""Independent, password-gated RyanCredit staff demo. No production borrower data."""
 import hashlib
 import hmac
 import json
@@ -11,7 +11,7 @@ import streamlit as st
 
 from lending import CASES, CAP, MODEL, ROOT, VERSION, assess, review_case
 
-st.set_page_config(page_title="CreditFlow · Risk Console", layout="wide")
+st.set_page_config(page_title="RyanCredit · Risk Console", layout="wide")
 state = st.session_state
 st.markdown("""<style>
 .block-container {max-width:1320px;padding-top:2.6rem}
@@ -22,7 +22,7 @@ st.markdown("""<style>
 .cf-head{background:#103e38;color:#fff;padding:22px 26px;border-radius:16px;margin:0 0 14px}
 .cf-head b{font-size:1.7rem;letter-spacing:-.7px}
 .cf-head span{display:block;color:#c4f398;letter-spacing:.13em;font-weight:650;font-size:.74rem;margin-bottom:4px}
-</style><div class="cf-head"><span>CREDITFLOW &nbsp; / &nbsp; STAFF SANDBOX</span><b>Risk Console</b></div>""", unsafe_allow_html=True)
+</style><div class="cf-head"><span>RyanCredit &nbsp; / &nbsp; STAFF SANDBOX</span><b>Risk Console</b></div>""", unsafe_allow_html=True)
 
 
 def authenticate():
@@ -97,7 +97,7 @@ def upload():
                 state.pick = key
                 st.success(f"{key} · Application loaded")
             except (TypeError, ValueError, KeyError, OverflowError, RecursionError):
-                st.error("Choose a valid CreditFlow demo JSON under 64 KB.")
+                st.error("Choose a valid RyanCredit demo JSON under 64 KB.")
 
 
 def workbench():

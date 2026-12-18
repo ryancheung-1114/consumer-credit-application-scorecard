@@ -6,7 +6,7 @@ import streamlit.components.v1 as components
 
 from lending import public_reply
 
-st.set_page_config(page_title="CreditFlow · Personal loan", layout="wide")
+st.set_page_config(page_title="RyanCredit · Personal loan", layout="wide")
 st.markdown("""<style>
 [data-testid="stAppViewContainer"], [data-testid="stApp"] {background:#f6f6fc}
 [data-testid="stMainBlockContainer"], .block-container {max-width:none;padding:3.75rem 0 0}
