@@ -11,6 +11,10 @@ permissions:
   contents: read
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -19,11 +23,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python }}
       - name: Verify frozen model and policy cases
         run: node creditflow/check.cjs
       - name: Install application and test dependencies
-        run: python -m pip install -r creditflow/requirements.txt playwright
+        run: python -m pip install --only-binary=pandas -r creditflow/requirements.txt playwright
       - name: Compare Python and browser scorers
         run: python creditflow/check_parity.py
       - name: Check Streamlit in Chromium
