@@ -11,6 +11,10 @@ Only use fictional applicants. Both servers call the original Python scorecard t
 
 [Create a separate Streamlit app](https://share.streamlit.io/deploy?repository=ryancheung-1114%2Fconsumer-credit-application-scorecard&branch=creditflow-modules-2-3&mainModule=creditflow%2Frisk_app.py). Confirm the branch, entry point and a distinct URL. In Advanced settings → Secrets set `RISK_PASSWORD` to a quoted, randomly generated string of at least 16 characters. Keep the value outside Git and use it only in the staff app. The console stays locked without it. Use Streamlit sharing settings to limit access to specific people. This demo gate is suitable for synthetic cases only. Source code and illustrative policy assumptions remain public.
 
+For an existing deployment, open the **staff app** in Community Cloud → Settings → Secrets. Put `RISK_PASSWORD` on the first line, above any section headers. Use straight double quotes around the value, including numeric strings. Save the change. Enter just the password in the sign-in form. The minimum is 16 characters excluding surrounding whitespace. A single [secrets] wrapper is also supported. Keep only one definition.
+
+If the console is locked, RC01 indicates a missing key, RC02 a non-string value, RC03 a short passphrase, RC04 unavailable or unreadable Secrets and RC05 duplicate settings. Share only the code when requesting help.
+
 For local testing, set the staff secret in a private environment or local Streamlit secrets. In two terminals run the following after installing the dependencies.
 
 ```sh

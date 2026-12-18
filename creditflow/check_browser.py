@@ -102,6 +102,11 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
         expect(risk.locator(".cf-head")).to_contain_text("RyanCredit")
         expect(risk).to_have_title("RyanCredit · Risk Console")
         expect(risk.get_by_text("Decision trace",exact=True)).to_have_count(0)
+        risk.get_by_label("Staff passphrase", exact=True).fill("incorrect-test-value")
+        risk.get_by_role("button", name="Sign in", exact=True).click()
+        expect(risk.get_by_text("Sign-in failed.", exact=True)).to_be_visible()
+        expect(risk.get_by_text("Decision trace", exact=True)).to_have_count(0)
+        assert len(os.environ["RISK_PASSWORD"]) == 16
         risk.get_by_label("Staff passphrase", exact=True).fill(os.environ["RISK_PASSWORD"])
         risk.get_by_role("button", name="Sign in",exact=True).click()
         expect(risk.get_by_text("Decision trace",exact=True)).to_be_visible()

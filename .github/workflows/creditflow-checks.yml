@@ -32,15 +32,24 @@ jobs:
         run: |
           python creditflow/check_parity.py
           python creditflow/check_lending.py
+          python creditflow/check_staff_access.py
       - name: Check Streamlit in Chromium
         run: |
           python -m playwright install chromium
           python -m streamlit run creditflow/app.py --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false &
           server=$!
-          export RISK_PASSWORD=$(openssl rand -hex 24)
-          python -m streamlit run creditflow/risk_app.py --server.port 8502 --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false &
+          # Start the staff app in an isolated directory with a real TOML file.
+          secret_dir=$(mktemp -d)
+          mkdir "$secret_dir/.streamlit"
+          test_password=$(openssl rand -hex 8)
+          printf 'RISK_PASSWORD = "%s"\n' "$test_password" > "$secret_dir/.streamlit/secrets.toml"
+          (
+            cd "$secret_dir"
+            unset RISK_PASSWORD
+            exec python -m streamlit run "$GITHUB_WORKSPACE/creditflow/risk_app.py" --server.port 8502 --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false
+          ) &
           risk=$!
-          trap 'kill "$server" "$risk" || true' EXIT
+          trap 'kill "$server" "$risk" || true; rm -f "$secret_dir/.streamlit/secrets.toml"' EXIT
           curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:8502/_stcore/health
           curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:8501/_stcore/health
-          python creditflow/check_browser.py
+          RISK_PASSWORD="$test_password" python creditflow/check_browser.py

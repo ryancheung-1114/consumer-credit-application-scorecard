@@ -9,6 +9,9 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from streamlit.errors import StreamlitSecretNotFoundError
+
+from staff_access import read_password
 from lending import CASES, CAP, MODEL, ROOT, VERSION, assess, review_case
 
 st.set_page_config(page_title="RyanCredit · Risk Console", layout="wide")
@@ -26,14 +29,27 @@ st.markdown("""<style>
 
 
 def authenticate():
-    secret = os.getenv("RISK_PASSWORD", "")
-    if not secret:
-        try:
-            secret = st.secrets.get("RISK_PASSWORD", "")
-        except FileNotFoundError:
-            secret = ""
-    if not isinstance(secret, str) or len(secret) < 16:
-        st.warning("Console locked. Set RISK_PASSWORD to a unique passphrase of at least 16 characters in this app’s Streamlit secrets.")
+    try:
+        secret, issue = read_password(st.secrets, os.environ)
+    except (FileNotFoundError, StreamlitSecretNotFoundError):
+        secret, issue = read_password({}, os.environ)
+        if issue:
+            issue = "RC04"
+    if issue:
+        state.clear()
+        messages = {
+            "RC01": "RISK_PASSWORD missing. 請檢查大寫鍵名，並將設定移到所有 [分區] 之前。",
+            "RC02": "Text required. 請用英文直雙引號包住密碼，包括純數字密碼。",
+            "RC03": "Passphrase too short. 請使用至少 16 個字元，首尾空格不計。",
+            "RC04": "Secrets unavailable. 請檢查後台 App 的 Secrets 是否已儲存及符合 TOML 格式。",
+            "RC05": "Duplicate configuration. 請只保留最上方的一個 RISK_PASSWORD 設定。",
+        }
+        st.warning(f"Console locked · {issue} · {messages[issue]}")
+        st.caption("Risk Console → Settings → Secrets · 請在此後台的設定頁填寫，勿在對話中傳送密碼。")
+        st.code('RISK_PASSWORD = "填入你的密碼"', language="toml")
+        st.caption("保留英文直引號，將引號內的文字換成自己的密碼，再按 Save。")
+        st.stop()
+    if secret is None:
         st.stop()
     fingerprint = hashlib.sha256(secret.encode()).hexdigest()
     if state.get("auth") == fingerprint:
