@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CreditFlow · Personal loans</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123332;--muted:#536e6c;--line:#d9e4e1;--green:#076c59;--lime:#c4f398;--paper:#f3f6f4}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1150px;margin:auto;padding:0 28px}
+header{background:white;border-bottom:1px solid var(--line)}
+header>div,.row,.brand,nav,.lock{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header>div{min-height:74px}.brand{font-weight:750;letter-spacing:-1px;font-size:23px;gap:9px}
+.logo{width:34px;height:34px}
+nav{gap:24px}nav button{border:0;background:none;padding:25px 0 22px;color:var(--muted);border-bottom:3px solid transparent;font-weight:600}
+nav button[aria-selected=true]{border-color:var(--green);color:var(--green)}
+button,input,select{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button:focus-visible,input:focus,select:focus,summary:focus-visible{outline:3px solid #50a796;outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.pill,.tag{font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:var(--green);background:#e3f4ea;border-radius:20px;padding:6px 12px}
+.hero{margin:32px 0 24px;flex-wrap:wrap;align-items:end}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,4vw,36px);letter-spacing:-1.4px;font-weight:660;line-height:1.22;margin-bottom:6px}
+h2{font-size:19px;letter-spacing:-.5px;font-weight:660}h3{font-size:15px}
+p,small,.muted,footer{color:var(--muted)}small{font-size:13px}
+#case{width:auto;min-width:255px;background:white;font-size:14px}
+.grid{display:grid;grid-template-columns:1.38fr 1fr;gap:22px;align-items:start}
+.card{border:1px solid var(--line);border-radius:18px;background:white;padding:26px;box-shadow:0 3px 5px #153d3503;margin-bottom:18px;min-width:0}
+.fields,.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+label,.label{display:block;font-size:13px;font-weight:600}
+input,select,.terms{width:100%;min-width:0;height:46px;padding:0 13px;margin-top:6px;border:1px solid #c8d8d3;border-radius:10px;background:#fcfdfd;font-size:16px;font-weight:500}
+input{font-weight:550}
+.wide{grid-column:1/-1}
+.terms{padding:3px;display:flex;gap:2px;background:#f3f6f4}
+.terms button{flex:1;border:none;border-radius:7px;background:none;font-weight:600;font-size:14px;color:var(--muted);padding:0}
+.terms button[aria-pressed=true]{background:#fff;color:var(--green);box-shadow:0 1px 5px #16373329}
+section+section{margin-top:23px;padding-top:21px;border-top:1px solid var(--line)}
+.num{color:var(--green);font-size:12px;letter-spacing:1px;margin-right:10px}
+.bureau{background:#f1f7f4;border-radius:12px;padding:16px;margin-top:18px}
+.bureau b,.kpi b{display:block;font-size:20px;font-weight:620}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bureau .trio{margin-top:13px}.bureau small{display:block;font-size:12px}
+.dark{background:#103e38;color:#fff;border:none;position:relative;overflow:hidden}
+.dark small,.dark p{color:#c8dfd9}.dark .tag{background:#25564b;color:var(--lime)}
+.dark h2{font-weight:500;letter-spacing:0;font-size:15px}
+.big{font-size:clamp(36px,4vw,47px);font-weight:600;letter-spacing:-1.6px;margin:14px 0 0;line-height:1.2}
+.track{height:9px;border-radius:12px;background:#5c8e82;overflow:hidden;margin:20px 0 9px}
+.fill{background:var(--lime);height:100%;width:0}
+.split{border-top:1px solid #ffffff2b;margin-top:20px;padding-top:12px}
+.data .row{padding:7px 0;gap:10px;font-size:14px}.data b{font-weight:600;text-align:right}
+.primary,.secondary{display:block;width:100%;border:0;border-radius:10px;background:var(--lime);color:#113c33;font-size:15px;font-weight:700;padding:14px;margin-top:19px}
+.primary:hover{background:#daf8b9}.secondary{background:#e8f3ed;color:var(--green);margin-top:12px}
+.action{background:var(--green);color:white}.action:hover{background:#085848}
+.link{background:none;border:0;padding:4px 0;color:var(--green);font-weight:650;font-size:14px}
+.eyebrow{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.status{font-size:27px;letter-spacing:-.6px;margin:8px 0 6px;color:var(--green)}
+.warn{color:#934d0a}.fail{color:#a53636}.note{font-size:13px;margin-top:13px}
+#alert{color:#ffe6a1}.kpi{padding:16px;background:#f2f7f5;border-radius:12px}.kpi b{font-size:24px;letter-spacing:-.5px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{padding:11px 6px;border-bottom:1px solid var(--line);text-align:left}
+td:last-child,th:last-child{text-align:right}th{font-weight:550;color:var(--muted);font-size:12px}
+.scroll{overflow:auto}summary{font-weight:620}details p{margin:10px 0;font-size:14px}
+footer{margin:10px 0 30px;font-size:12px}footer p{margin:8px 0}
+[hidden]{display:none!important}
+@media(max-width:850px){
+ .grid{grid-template-columns:1fr;gap:0}main,header>div{padding:0 16px}.card{padding:20px}
+ .hero{margin:22px 0 18px}.hero label,#case{width:100%}
+ header>div{flex-wrap:wrap;gap:4px;padding-top:13px}nav{order:3;width:100%;justify-content:start}
+ nav button{font-size:14px;padding:10px 0}.pair,.fields{gap:12px}.bureau{padding:12px}
+ .trio{gap:6px}.kpi{padding:10px}.kpi b,.bureau b{font-size:18px}small{font-size:12px}
+}
+@media(max-width:460px){.fields{grid-template-columns:1fr}.card{padding:16px}.bureau small{font-size:11px}.trio{gap:6px}.kpi b{font-size:16px}.grid>div{min-width:0}.kpi small{font-size:11px}.row{gap:6px}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="brand"><svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect fill="#096a56" width="36" height="36" rx="10"/><path d="M26 11H16a7 7 0 0 0 0 14h4" fill="none" stroke="#fff" stroke-width="4"/><path d="M18 18h10l-5 7" fill="none" stroke="#c4f398" stroke-width="4"/></svg>CreditFlow</div>
+<nav><button id="applyTab" aria-selected="true">Loan application</button><button id="traceTab" aria-selected="false">Decision trace</button></nav>
+<span class="pill">Sandbox</span>
+</div></header>
+<main>
+<div id="application">
+<div class="row hero"><div><h1>Personal loan</h1><p>Explore an unsecured loan with a simulated credit report.</p></div>
+<label>Demo applicant<select id="case"></select></label></div>
+<div class="grid">
+<div class="card" id="entry">
+<section><h2><span class="num">01</span>Loan details</h2>
+<div class="fields">
+<label>Loan amount (USD)<input id="amount" type="number" min="1000" max="40000" step="100" required></label>
+<div><span class="label">Repayment term</span><div class="terms" role="group" aria-label="Repayment term"><button id="t36">36 mo</button><button id="t60">60 mo</button></div></div>
+<label class="wide">Loan purpose<select id="purpose"></select></label>
+</div></section>
+<section><h2><span class="num">02</span>Financial details</h2>
+<div class="fields"><label class="wide">Gross annual income (USD)<input id="income" type="number" step=".01" min=".01" required></label>
+<label>Monthly non-mortgage debt<input id="debt" type="number" min="0" step=".01" required></label>
+<label>Monthly mortgage payment<input id="housing" type="number" min="0" step=".01" required></label></div>
+<div class="row note"><p>Pre-loan DTI · excludes mortgage</p><b id="dti"></b></div>
+</section>
+<section><div class="row"><h2><span class="num">03</span>Credit report</h2><button id="reset" class="link">Reset case</button></div>
+<div class="bureau"><div class="row"><h3 id="report"></h3><span class="eyebrow">Mock bureau</span></div>
+<div class="trio"><div><small>Utilisation</small><b id="util"></b></div><div><small>Enquiries · 6m</small><b id="inq"></b></div><div><small>Bankruptcy</small><b id="bankrupt"></b></div></div></div>
+<p class="note">Fictional profiles only. Changing the demo applicant loads a new report and resets the form.</p>
+</section></div>
+<div>
+<div class="card dark">
+<div class="row"><h2 id="quoteTitle">Estimated monthly payment</h2><span class="tag" id="termTag"></span></div>
+<div class="big" id="payment"></div><small id="quoteHint"></small>
+<div id="chart"><div class="track"><div id="principalShare" class="fill"></div></div><div class="row"><small id="principal"></small><small id="interest"></small></div></div>
+<div class="data split" id="summary"></div>
+<button class="primary" id="submit">Check eligibility &nbsp; →</button>
+<p class="note" id="alert" role="alert"></p>
+</div>
+<div id="result" class="card" aria-live="polite" tabindex="-1"></div>
+</div></div></div>
+<div id="trace" hidden></div>
+<footer><p>Research simulation · USD · No real credit enquiry, offer or disbursement. Use fictional values only.</p>
+<p id="mode"></p></footer>
+</main>
+<script id="engine">
+"use strict";
+const MODEL = {
+  "dataset": "Lending Club Data",
+  "primary_model": "2014 term intercepts",
+  "target": {
+    "Fully Paid": 0,
+    "Charged Off": 1,
+    "Default": 1
+  },
+  "population": "Funded individual loans under standard policy; 36- or 60-month terms",
+  "scale": {
+    "reference_score": 600,
+    "reference_good_bad_odds": 20,
+    "points_to_double_odds": 20,
+    "factor": 28.85390081777927,
+    "origin": 513.5614381022527,
+    "base_points": 562.5423723392673
+  },
+  "model_intercept": -1.6975498233789386,
+  "coefficients": {
+    "annual_inc": -1.0860342562323613,
+    "dti": -0.4307031197162545,
+    "revol_util": -1.0383574834098206,
+    "purpose": -1.001043452295208,
+    "inq_last_6mths": -1.1524806308881486
+  },
+  "binning_rules": {
+    "annual_inc": {
+      "type": "numeric",
+      "cuts": [
+        45000.0,
+        52000.0,
+        68000.0,
+        78000.0,
+        90000.0
+      ],
+      "initial_cuts": [
+        31000.0,
+        40000.0,
+        45000.0,
+        52000.0,
+        60000.0,
+        68000.0,
+        78000.0,
+        90000.0,
+        115000.0
+      ],
+      "bad_rate_direction": "decreasing",
+      "interval": "left-closed, right-open",
+      "outlier_policy": "Retain the recorded upper tail in the open-ended final bin.",
+      "woe": {
+        "< 45,000": -0.20077806072221013,
+        "[45,000, 52,000)": -0.10050758676256516,
+        "[52,000, 68,000)": -0.04210729252677379,
+        "[68,000, 78,000)": 0.057278636008027364,
+        "[78,000, 90,000)": 0.12229060555772336,
+        ">= 90,000": 0.34057541642536016,
+        "[MISSING]": 0.0,
+        "[INVALID]": 0.0
+      },
+      "trained_bins": [
+        "< 45,000",
+        "[45,000, 52,000)",
+        "[52,000, 68,000)",
+        "[68,000, 78,000)",
+        "[78,000, 90,000)",
+        ">= 90,000"
+      ],
+      "untrained_policy": "Neutral WoE 0 plus a mandatory review flag; track the raw missing/unseen/invalid state.",
+      "smoothing_alpha": 0.0
+    },
+    "dti": {
+      "type": "numeric",
+      "cuts": [
+        8.67,
+        13.26,
+        17.44,
+        19.65,
+        24.89
+      ],
+      "initial_cuts": [
+        5.61,
+        8.67,
+        11.09,
+        13.26,
+        15.33,
+        17.44,
+        19.65,
+        22.03,
+        24.89
+      ],
+      "bad_rate_direction": "increasing",
+      "interval": "left-closed, right-open",
+      "outlier_policy": "Retain the recorded upper tail in the open-ended final bin.",
+      "woe": {
+        "< 8.67": 0.2527546850737025,
+        "[8.67, 13.26)": 0.1303199817473384,
+        "[13.26, 17.44)": 0.011170898313549282,
+        "[17.44, 19.65)": -0.10229080962529184,
+        "[19.65, 24.89)": -0.16619254257409208,
+        ">= 24.89": -0.25271412759125345,
+        "[MISSING]": 0.0,
+        "[INVALID]": 0.0
+      },
+      "trained_bins": [
+        "< 8.67",
+        "[8.67, 13.26)",
+        "[13.26, 17.44)",
+        "[17.44, 19.65)",
+        "[19.65, 24.89)",
+        ">= 24.89"
+      ],
+      "untrained_policy": "Neutral WoE 0 plus a mandatory review flag; track the raw missing/unseen/invalid state.",
+      "smoothing_alpha": 0.0
+    },
+    "revol_util": {
+      "type": "numeric",
+      "cuts": [
+        15.8,
+        29.74,
+        40.6,
+        64.9,
+        88.0
+      ],
+      "initial_cuts": [
+        15.8,
+        29.74,
+        40.6,
+        49.6,
+        57.6,
+        64.9,
+        72.3,
+        79.9,
+        88.0
+      ],
+      "bad_rate_direction": "increasing",
+      "interval": "left-closed, right-open",
+      "outlier_policy": "Retain the recorded upper tail in the open-ended final bin.",
+      "woe": {
+        "< 15.80": 0.5152673808265096,
+        "[15.80, 29.74)": 0.347572942854498,
+        "[29.74, 40.60)": 0.17472397681896315,
+        "[40.60, 64.90)": 0.02985799881481641,
+        "[64.90, 88.00)": -0.17850233562919082,
+        ">= 88.00": -0.3616090113977146,
+        "[MISSING]": -0.6841977838691725,
+        "[INVALID]": 0.0
+      },
+      "trained_bins": [
+        "< 15.80",
+        "[15.80, 29.74)",
+        "[29.74, 40.60)",
+        "[40.60, 64.90)",
+        "[64.90, 88.00)",
+        ">= 88.00",
+        "[MISSING]"
+      ],
+      "untrained_policy": "Neutral WoE 0 plus a mandatory review flag; track the raw missing/unseen/invalid state.",
+      "smoothing_alpha": 0.0
+    },
+    "purpose": {
+      "type": "category",
+      "mapping": {
+        "credit_card": "Credit card",
+        "debt_consolidation": "Debt consolidation",
+        "home_improvement": "Home improvement",
+        "car": "Car / purchase / wedding",
+        "major_purchase": "Car / purchase / wedding",
+        "wedding": "Car / purchase / wedding",
+        "small_business": "Small business",
+        "other": "Other stated purposes",
+        "medical": "Other stated purposes",
+        "vacation": "Other stated purposes",
+        "moving": "Other stated purposes",
+        "house": "Other stated purposes",
+        "educational": "Other stated purposes",
+        "renewable_energy": "Other stated purposes"
+      },
+      "order": [
+        "Car / purchase / wedding",
+        "Credit card",
+        "Home improvement",
+        "Debt consolidation",
+        "Other stated purposes",
+        "Small business"
+      ],
+      "rationale": "Keep major purposes and small business distinct; combine planned-purchase categories and pool remaining stated purposes.",
+      "woe": {
+        "Car / purchase / wedding": 0.4188715380159276,
+        "Credit card": 0.2795137137537698,
+        "Home improvement": 0.2737119960970243,
+        "Debt consolidation": -0.08358899199494423,
+        "Other stated purposes": -0.12285340008145902,
+        "Small business": -0.6604150105373767,
+        "[MISSING]": 0.0,
+        "[UNSEEN]": 0.0
+      },
+      "trained_bins": [
+        "Car / purchase / wedding",
+        "Credit card",
+        "Home improvement",
+        "Debt consolidation",
+        "Other stated purposes",
+        "Small business"
+      ],
+      "untrained_policy": "Neutral WoE 0 plus a mandatory review flag; track the raw missing/unseen/invalid state.",
+      "smoothing_alpha": 0.0
+    },
+    "inq_last_6mths": {
+      "type": "numeric",
+      "separate_zero": true,
+      "whole_number": true,
+      "cuts": [
+        2.0,
+        3.0,
+        6.0
+      ],
+      "initial_cuts": [
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0,
+        8.0
+      ],
+      "bad_rate_direction": "increasing",
+      "validity": "Finite, non-negative; counts and elapsed months are whole numbers.",
+      "zero_meaning": "Separate recorded zero",
+      "positive_support_deferred": false,
+      "woe": {
+        "0": 0.1918415300516641,
+        "(0, 2)": -0.07713723523604461,
+        "[2, 3)": -0.21069166191437522,
+        "[3, 6)": -0.35965022290220044,
+        ">= 6": -0.45998528536605754,
+        "[MISSING]": 0.0,
+        "[INVALID]": 0.0
+      },
+      "trained_bins": [
+        "0",
+        "(0, 2)",
+        "[2, 3)",
+        "[3, 6)",
+        ">= 6"
+      ],
+      "smoothing_alpha": 0.0,
+      "untrained_policy": "Neutral WoE 0 plus a review flag; preserve the missing/invalid state."
+    }
+  },
+  "calibration": {
+    "Original": {
+      "36": {
+        "offset": -0.2513090220346107,
+        "slope": 1.0
+      },
+      "60": {
+        "offset": 0.6061927300954212,
+        "slope": 1.0
+      }
+    },
+    "2014 term intercepts": {
+      "36": {
+        "offset": -0.1003225392259891,
+        "slope": 1.0
+      },
+      "60": {
+        "offset": 0.7264307786644537,
+        "slope": 1.0
+      }
+    },
+    "2014 intercepts plus fixed 60-month slope": {
+      "36": {
+        "offset": -0.1003225392259891,
+        "slope": 1.0
+      },
+      "60": {
+        "offset": 0.5660738239443821,
+        "slope": 0.906116655759964
+      }
+    }
+  }
+};
+
+// All thresholds and prices are fictional policy assumptions, separate from the model.
+const POLICY = {
+  version:"DEMO-1.0", minIncome:20000, minLoan:1000, maxLoan:40000, step:100,
+  maxDSR:0.40, reviewInquiries:6, reviewUtil:90,
+  grades:[["A",0.08,0.10], ["B",0.14,0.14], ["C",0.20,0.19], ["D",0.30,null], ["E",1,null]],
+  funding:0.04, operating:0.015, capitalRatio:0.10, hurdle:0.12, lgd:0.70, eadShare:0.60
+};
+const CASES = {
+  "LC-01": ["Published example",10000,36,"debt_consolidation",68000,988.27,0,50,2,false],
+  "LC-02": ["Lower risk",15000,36,"car",96000,420,650,13,0,false],
+  "LC-03": ["Tight budget",25000,36,"credit_card",60000,900,800,33,1,false],
+  "LC-04": ["Enquiry spike",10000,36,"credit_card",85000,480,0,26,6,false],
+  "LC-05": ["Bankruptcy record",10000,36,"home_improvement",90000,400,0,28,1,true],
+  "LC-06": ["Incomplete report",8000,36,"car",76000,750,0,35,null,false],
+  "LC-07": ["Longer term",10000,60,"debt_consolidation",68000,988.27,0,50,2,false]
+};
+function sample(id){
+  const [,amount,term,purpose,income,debt,housing,util,inq,bankrupt] = CASES[id];
+  return {id,amount,term,purpose,income,debt,housing,util,inq,bankrupt};
+}
+function validate(a){
+  const ok = (n,max)=>Number.isFinite(n) && n>=0 && n<=max && Math.abs(n*100-Math.round(n*100))<1e-5;
+  if(!Number.isInteger(a.amount)||a.amount<POLICY.minLoan||a.amount>POLICY.maxLoan||a.amount%POLICY.step)
+    throw Error("Choose $1,000 to $40,000 in $100 steps.");
+  if(![36,60].includes(a.term)) throw Error("Select 36 or 60 months.");
+  if(!ok(a.income,1e8)||!a.income||!ok(a.debt,1e7)||!ok(a.housing,1e7))
+    throw Error("Enter positive annual income and non-negative debt payments, to the nearest cent.");
+  if(typeof a.purpose!=="string"||!a.purpose.trim()) throw Error("Choose a purpose.");
+  if(typeof a.bankrupt!=="boolean") throw Error("Check the bureau report.");
+  if(a.util!==null&&!ok(a.util,9999)) throw Error("Enter utilisation as a non-negative percentage.");
+  if(a.inq!==null&&(!Number.isInteger(a.inq)||a.inq<0||a.inq>999)) throw Error("Enter a whole number of enquiries.");
+}
+function inputs(a){
+  validate(a);
+  // Round the pre-loan DTI proxy to 2 percentage decimals, using integer cents.
+  const dti=Math.round(Math.round(a.debt*100)*120000/Math.round(a.income*100))/100;
+  return {annual_inc:a.income,dti,revol_util:a.util,purpose:a.purpose,inq_last_6mths:a.inq,term_months:a.term};
+}
+function assignBin(value,field,rule){
+  if(value==null||String(value).trim()==="") return "[MISSING]";
+  const s=String(value).trim();
+  if(rule.type==="category") return Object.hasOwn(rule.mapping,s.toLowerCase())?rule.mapping[s.toLowerCase()]:"[UNSEEN]";
+  const v=field==="inq_last_6mths"?s:s.replace(/%$/,"").trim();
+  const n=Number(v);
+  if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v)||!Number.isFinite(n)||n<0||
+    (field==="annual_inc"&&n===0)||(rule.whole_number&&!Number.isInteger(n))) return "[INVALID]";
+  if(rule.separate_zero&&n===0) return "0";
+  const bins=rule.trained_bins.filter(b=>b!=="0"&&!b.startsWith("[MISSING]"));
+  return bins[rule.cuts.filter(c=>n>=c).length];
+}
+// Local mirror of src/score.py for a standalone file. The hosted version uses Python.
+function score(x){
+  const cal=MODEL.calibration[MODEL.primary_model][x.term_months];
+  if(![36,60].includes(Number(x.term_months))||!cal) throw Error("Unsupported term");
+  const out={term_months:Number(x.term_months),review_required:false};
+  let points=0;
+  for(const [field,coef] of Object.entries(MODEL.coefficients)){
+    const rule=MODEL.binning_rules[field], bin=assignBin(x[field],field,rule);
+    out[field+"_bin"]=bin;
+    out[field+"_points"]=-MODEL.scale.factor*coef*rule.woe[bin];
+    points+=out[field+"_points"];
+    out[field+"_review"]=!rule.trained_bins.includes(bin);
+    if(out[field+"_review"]) out.review_required=true;
+  }
+  out.score=MODEL.scale.base_points+points;
+  const z=(MODEL.scale.origin-out.score)/MODEL.scale.factor;
+  out.probability_bad=1/(1+Math.exp(-(cal.offset+cal.slope*z)));
+  return out;
+}
+function payment(principal,rate,months){
+  return rate===0?principal/months:principal*(rate/12)/(-Math.expm1(-months*Math.log1p(rate/12)));
+}
+function schedule(amount,rate,months){
+  const cents=x=>Math.round(x*100), standard=cents(payment(amount,rate,months));
+  let balance=cents(amount), interest=0, exposure=0, final=0, peak=0;
+  for(let m=1;m<=months;m++){
+    exposure+=balance/1200;
+    const cost=Math.round(balance*rate/12);
+    final=m===months?balance+cost:standard;
+    balance+=cost-final;
+    interest+=cost;
+    peak=Math.max(peak,final);
+  }
+  return {monthly:standard/100,last:final/100,peak:peak/100,interest:interest/100,total:amount+interest/100,exposure};
+}
+function economics(q,amount,p,pcy){
+  const loss=amount*p*pcy.lgd*pcy.eadShare;
+  const funding=q.exposure*pcy.funding, operating=q.exposure*pcy.operating;
+  const capitalYears=q.exposure*pcy.capitalRatio;
+  const net=q.interest-funding-operating-loss;
+  return {loss,funding,operating,net,raroc:net/capitalYears,surplus:net-pcy.hurdle*capitalYears};
+}
+function decide(a,s,pcy=POLICY){
+  validate(a);
+  if(s.term_months!==a.term||!Number.isFinite(s.score)||!Number.isFinite(s.probability_bad)||
+     s.probability_bad<0||s.probability_bad>1||typeof s.review_required!=="boolean") throw Error("Check scorecard output.");
+  const [grade,,rate]=pcy.grades.find(g=>s.probability_bad<=g[1]);
+  const monthly=a.income/12, debt=a.debt+a.housing;
+  const room=monthly*pcy.maxDSR-debt;
+  const result={grade,room,initialDSR:debt/monthly,offer:null};
+  const stop=(status,reasons)=>({...result,status,reasons});
+  const hard=[],review=[];
+  if(a.bankrupt) hard.push("R01 · Bankruptcy on file");
+  if(a.income<pcy.minIncome) hard.push("R02 · Income below the policy floor");
+  if(hard.length) return stop("Declined",hard);
+  if(s.review_required) review.push("R03 · Untrained scorecard input");
+  if(a.util===null||a.inq===null) review.push("R04 · Incomplete bureau report");
+  if(a.inq>=pcy.reviewInquiries) review.push("R05 · Recent enquiries at or above the review threshold");
+  if(a.util>pcy.reviewUtil) review.push("R06 · High revolving utilisation");
+  if(review.length) return stop("Manual review",review);
+  if(grade==="E") return stop("Declined",["R07 · Contract risk exceeds the policy ceiling"]);
+  if(grade==="D") return stop("Manual review",["R08 · Contract risk requires review"]);
+  const requested=schedule(a.amount,rate,a.term);
+  result.requested={...requested,rate,dsr:(debt+requested.peak)/monthly};
+  // Search in $100 steps. Include the final, cent-adjusted instalment in the cap.
+  let amount=a.amount, q=requested;
+  while(amount>=pcy.minLoan&&q.peak>room+1e-9){
+    amount-=pcy.step;
+    if(amount>=pcy.minLoan) q=schedule(amount,rate,a.term);
+  }
+  if(amount<pcy.minLoan) return stop("Declined",["R09 · Available payment cannot support the minimum loan"]);
+  const econ=economics(q,amount,s.probability_bad,pcy);
+  result.economics=econ;
+  if(econ.surplus<0) return stop("Manual review",["R10 · Estimated return below the policy hurdle"]);
+  result.offer={...q,amount,rate,dsr:(debt+q.peak)/monthly};
+  return amount<a.amount?stop("Counteroffer",["R11 · Limit reduced to meet the payment cap"]):
+    stop("Approved",["R12 · Risk, affordability and return checks passed"]);
+}
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+const usd=n=>fmt.format(n), pct=n=>(100*n).toFixed(2)+"%";
+const row=(l,v)=>'<div class="row"><span>'+l+'</span><b>'+v+'</b></div>';
+const box=(l,v)=>'<div class="kpi"><small>'+l+'</small><b>'+v+'</b></div>';
+const title=s=>s.replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
+const fields=["amount","income","debt","housing","purpose"];
+const names={annual_inc:"Annual income",dti:"DTI (%)",purpose:"Loan purpose",revol_util:"Utilisation (%)",inq_last_6mths:"Enquiries"};
+const embedded=new URLSearchParams(location.search).has("streamlitUrl") || window.parent!==window && location.pathname.includes("/component/");
+let term=36,active=null,pending=null,seq=0;
+function send(type,body){
+  window.parent.postMessage({isStreamlitMessage:true,type:"streamlit:"+type,...body},"*");
+}
+function showTrace(on){
+  $("application").hidden=on;
+  $("trace").hidden=!on;
+  $("traceTab").setAttribute("aria-selected",String(on));
+  $("applyTab").setAttribute("aria-selected",String(!on));
+  window.scrollTo(0,0);
+}
+function gather(){
+  const a=sample($("case").value);
+  for(const k of fields) a[k]=k==="purpose"?$(k).value:$(k).valueAsNumber;
+  a.term=term;
+  return a;
+}
+function chooseTerm(n){
+  term=n;
+  for(const m of [36,60]) $("t"+m).setAttribute("aria-pressed",String(n===m));
+  refresh();
+}
+function loadCase(){
+  const a=sample($("case").value);
+  for(const k of fields) $(k).value=a[k];
+  $("report").textContent=a.id;
+  $("util").textContent=a.util===null?"Missing":a.util+"%";
+  $("inq").textContent=a.inq??"Missing";
+  $("bankrupt").textContent=a.bankrupt?"Yes":"No";
+  chooseTerm(a.term);
+}
+function quote(amount,rate,q,final){
+  $("quoteTitle").textContent=final?"Monthly payment":"Estimated monthly payment";
+  $("termTag").textContent=term+" mo";
+  $("payment").textContent=q?usd(q.monthly):"—";
+  $("quoteHint").textContent=q?(final?"Simulated offer":"Illustrative rate · subject to assessment"):"Check your application details.";
+  $("chart").hidden=!q;
+  $("summary").innerHTML="";
+  if(!q) return;
+  $("principalShare").style.width=100*amount/q.total+"%";
+  $("principal").textContent=usd(amount)+" principal";
+  $("interest").textContent=usd(q.interest)+" interest";
+  $("summary").innerHTML=row("Fixed annual rate",pct(rate))+row("Last payment",usd(q.last))+row("Total repayment",usd(q.total));
+}
+function refresh(){
+  active=null; pending=null;
+  $("submit").disabled=false;
+  $("submit").textContent="Check eligibility →";
+  $("alert").textContent="";
+  $("result").innerHTML='<div class="eyebrow">Before you start</div><h2 style="margin:9px 0">Compare two terms</h2><p>Try LC-01 at 36 months, then change to 60. Open the decision trace to see why the risk changes even when the score stays the same.</p>';
+  $("trace").innerHTML='<div class="hero"><h1>Decision trace</h1></div><div class="card"><p>Check eligibility to generate a trace for this application.</p><button class="secondary" id="back">Return to application</button></div>';
+  $("back").onclick=()=>showTrace(false);
+  const a=gather();
+  try{
+    const x=inputs(a);
+    $("dti").textContent=x.dti.toFixed(2)+"%";
+    const rate=POLICY.grades[1][2];
+    quote(a.amount,rate,schedule(a.amount,rate,a.term),false);
+  }catch(e){
+    $("alert").textContent=e.message;
+    $("dti").textContent="—";
+    $("submit").disabled=true;
+    quote(0,0,null,false);
+  }
+}
+function fail(msg){
+  pending=null;
+  $("alert").textContent=msg;
+  $("submit").disabled=false;
+  $("submit").textContent="Retry assessment";
+}
+function check(){
+  try{
+    const a=gather(), x=inputs(a);
+    if(!embedded) return complete(a,x,score(x));
+    const key=Date.now()+"-"+(++seq);
+    pending={key,a,x};
+    $("submit").disabled=true;
+    $("submit").textContent="Checking scorecard…";
+    $("alert").textContent="";
+    send("setComponentValue",{dataType:"json",value:{key,x}});
+    setTimeout(()=>{if(pending?.key===key)fail("No scoring response. Please retry.");},15000);
+  }catch(e){fail(e.message);}
+}
+function complete(a,x,s){
+  const reference=score(x);
+  for(const k of Object.keys(reference)){
+    const v=reference[k];
+    if(typeof v==="number"?(!Number.isFinite(s[k])||Math.abs(s[k]-v)>1e-8):s[k]!==v)
+      throw Error("Model mismatch. Refresh the app before proceeding.");
+  }
+  const d=decide(a,s);
+  active={a,x,s,d,accepted:false};
+  pending=null;
+  const q=d.offer;
+  if(q) quote(q.amount,q.rate,q,true);
+  else{
+    quote(0,0,null,false);
+    $("quoteTitle").textContent="No automatic offer";
+    $("quoteHint").textContent="See the decision below.";
+  }
+  $("submit").textContent="View decision trace →";
+  $("submit").disabled=false;
+  renderResult();
+  renderTrace();
+  $("result").focus({preventScroll:true});
+  $("result").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function renderResult(){
+  const {a,d,accepted}=active,q=d.offer;
+  const cls=q?"":d.status==="Declined"?"fail":"warn";
+  const text=accepted?"Offer accepted":d.status;
+  $("result").innerHTML='<div class="eyebrow">'+a.id+' · Simulated decision</div><h2 class="status '+cls+'">'+text+'</h2><p>'+d.reasons.join("<br>")+'</p>'+
+    (q?'<div class="data" style="margin-top:14px">'+row("Requested",usd(a.amount))+row("Offered",usd(q.amount))+row("Peak DSR",pct(q.dsr))+'</div>'+
+    (accepted?'<p class="note">Demo complete. No funds were transferred.</p>':'<button class="primary action" id="accept">Accept demo offer</button>'):"")+
+    '<button class="secondary" id="edit">Modify application</button>';
+  $("edit").onclick=()=>{refresh();$("amount").focus();};
+  if(q&&!accepted) $("accept").onclick=()=>{active.accepted=true;renderResult();};
+}
+function renderTrace(){
+  const {a,x,s,d}=active, q=d.offer, e=d.economics;
+  const points=Object.keys(names).map(k=>'<tr><td>'+names[k]+'</td><td>'+(x[k]??"—")+'</td><td>'+s[k+"_bin"]+(s[k+"_review"]?" · Review":"")+'</td><td>'+s[k+"_points"].toFixed(3)+'</td></tr>').join("");
+  const risks=[36,60].map(m=>{
+    const r=score({...x,term_months:m});
+    return row(m+" months"+(m===a.term?" · selected":""),pct(r.probability_bad));
+  }).join("");
+  const rules=POLICY.grades.map(([grade,limit,rate])=>'<tr><td>'+grade+'</td><td>≤ '+pct(limit)+'</td><td>'+(rate?pct(rate):grade==="D"?"Review":"Decline")+'</td></tr>').join("");
+  $("trace").innerHTML='<div class="row hero"><div><h1>Decision trace</h1><p>'+a.id+' · '+a.term+' months · '+POLICY.version+'</p></div><button class="link" id="back">← Application</button></div>'+
+  '<div class="grid"><div><div class="card"><h2>Application scorecard</h2><div class="trio" style="margin:16px 0">'+box("Points",s.score.toFixed(2))+box("P(Bad)",pct(s.probability_bad))+box("Grade",d.grade)+'</div>'+
+  '<div class="scroll"><table><thead><tr><th>Feature</th><th>Input</th><th>WoE bin</th><th>Points</th></tr></thead><tbody><tr><td colspan="3">Base points</td><td>'+MODEL.scale.base_points.toFixed(3)+'</td></tr>'+points+'</tbody></table></div>'+
+  '<p class="note">Unrounded points determine the score. A review flag blocks automatic offers. The model uses 2014 term intercepts.</p><div class="data" style="margin-top:14px">'+risks+'</div>'+
+  '<p class="note">P(Bad) estimates a recorded charge-off or default among historical originated loans. Follow-up varies. This is a contract outcome, distinct from a 12-month PD. Risk grades use unrounded P(Bad).</p></div>'+
+  '<div class="card"><h2>Affordability</h2><div class="data">'+row("Gross monthly income",usd(a.income/12))+row("Existing payments",usd(a.debt+a.housing))+row("Current DSR",pct(d.initialDSR))+row("DSR cap",pct(POLICY.maxDSR))+row("Payment headroom",usd(d.room))+
+  (d.requested?row("Requested peak DSR",pct(d.requested.dsr)):"")+
+  (q?row("Offer amount",usd(q.amount))+row("Highest payment",usd(q.peak))+row("Offer peak DSR",pct(q.dsr)):"")+'</div><p class="note">DTI uses non-mortgage payments only. DSR includes mortgage and the highest new instalment. Reducing principal does not change the five model inputs.</p></div></div>'+
+  '<div><div class="card"><div class="eyebrow">Policy result</div><h2 class="status">'+d.status+'</h2><p>'+d.reasons.join("<br>")+'</p><button class="secondary" id="download">Download decision JSON</button></div>'+
+  '<div class="card"><h2>Pricing &amp; return</h2><div class="data">'+(e?row("Expected loss proxy",usd(e.loss))+row("Funding cost",usd(e.funding))+row("Operating cost",usd(e.operating))+row("Net contribution",usd(e.net))+row("Indicative RAROC",pct(e.raroc))+row("Economic surplus",usd(e.surplus)):'<p class="note">Return check skipped. No eligible quote.</p>')+'</div>'+
+  '<p class="note">Illustrative only. Assumes scheduled interest, an exposure at default of 60% of principal, 70% LGD, 4% funding, 1.5% operating cost, 10% capital and a 12% hurdle. Loss timing and prepayment are omitted.</p></div>'+
+  '<div class="card"><details open><summary>Demo policy</summary><table><thead><tr><th>Grade</th><th>Risk ceiling</th><th>Rate / action</th></tr></thead><tbody>'+rules+'</tbody></table>'+
+  '<p>Bankruptcy or income under $20,000 triggers a decline. Missing bureau data, untrained bins, six or more enquiries or utilisation above 90% trigger review before risk grading is applied.</p>'+
+  '<p>For A–C, search down in $100 steps to $1,000. Decline if unaffordable. Refer negative economic surplus for review. All thresholds are illustrative.</p></details></div></div></div>';
+  $("back").onclick=()=>showTrace(false);
+  $("download").onclick=()=>{
+    const data={model:MODEL.primary_model,policy:POLICY,application:a,inputs:x,scorecard:s,decision:d,simulation:true,accepted:active.accepted};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+    const link=document.createElement("a");
+    link.href=url;link.download=a.id+"-"+a.term+"-decision.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+}
+for(const [id,[label]] of Object.entries(CASES)) $("case").add(new Option(id+" · "+label,id));
+for(const k of Object.keys(MODEL.binning_rules.purpose.mapping)) $("purpose").add(new Option(title(k),k));
+$("applyTab").onclick=()=>showTrace(false);
+$("traceTab").onclick=()=>showTrace(true);
+$("case").onchange=loadCase;
+$("reset").onclick=loadCase;
+for(const k of fields) $(k).oninput=refresh;
+for(const m of [36,60]) $("t"+m).onclick=()=>chooseTerm(m);
+$("submit").onclick=()=>active?showTrace(true):check();
+$("mode").textContent=embedded?"Streamlit · Python scorer with browser reconciliation":"Standalone · Embedded model specification · All calculations stay in this tab";
+loadCase();
+if(embedded){
+  const resize=()=>send("setFrameHeight",{height:document.body.offsetHeight+40});
+  window.addEventListener("message",event=>{
+    if(event.source!==window.parent||event.data?.type!=="streamlit:render")return;
+    const response=event.data.args?.response;
+    if(pending&&response?.key===pending.key){
+      try{
+        if(response.error)throw Error("Python could not score this input. Check your values.");
+        complete(pending.a,pending.x,response.result);
+      }catch(e){fail(e.message);}
+    }
+    resize();
+  });
+  new ResizeObserver(resize).observe(document.body);
+  send("componentReady",{apiVersion:1});
+  resize();
+}
+</script>
+</body></html>
