@@ -16,25 +16,21 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     expect(frame.locator("#traceTab")).to_have_count(0)
     expect(frame.locator("#payment")).to_have_text("$341.78")
     def layout():
-        size = frame.locator("body").evaluate("el => [el.scrollWidth, el.clientWidth]")
-        assert size[0] <= size[1]+1, size
-        if size[1] <= 760:
-            assert frame.locator("#estimate").bounding_box()["width"] >= size[1]-36
-            assert frame.locator("#submit").bounding_box()["width"] >= size[1]-36
+        # Read all widths at one layout pass after the responsive iframe has resized.
+        viewport = page.viewport_size["width"]
+        expect(frame.locator("#estimate")).to_be_visible()
+        expect(frame.locator("body")).to_have_css("width", f"{viewport}px")
+        sizes = frame.locator("body").evaluate("""el => ({
+            scroll:el.scrollWidth, client:el.clientWidth,
+            card:document.getElementById("estimate").clientWidth,
+            button:document.getElementById("submit").clientWidth
+        })""")
+        assert sizes["scroll"] <= sizes["client"]+1, sizes
+        if viewport <= 760:
+            assert min(sizes["card"],sizes["button"]) >= viewport-36, sizes
         assert frame.locator("#loan").evaluate("""el=>[...el.querySelectorAll('button,select')].every(
             b=>b.scrollWidth<=b.clientWidth+2)""")
-    def shot(name):
-        import base64
-        import sys
-        if sys.version_info.minor != 14:
-            return
-        page.wait_for_timeout(500)
-        jpeg=page.screenshot(type="jpeg",quality=65,full_page=True)
-        data=base64.b64encode(jpeg).decode()
-        for pos in range(0,len(data),4000):
-            print("PREVIEW_"+name+"="+data[pos:pos+4000])
     layout()
-    shot("DESKTOP")
     frame.locator("#plus").click()
     expect(frame.locator("#amount")).to_have_value("10,100")
     frame.locator("#minus").click()
@@ -77,17 +73,18 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     expect(frame.locator("#heading")).to_have_text("私人貸款試算")
     expect(frame.locator("#amount")).to_have_value("25,000")
     layout()
-    page.set_viewport_size({"width":390,"height":1350})
-    shot("MOBILE")
-    page.set_viewport_size({"width":390,"height":844})
     frame.locator("#lang").click()
     check("Counteroffer")
     expect(frame.locator("#result")).to_contain_text("$8,700.00")
-    shot("OFFER")
+    frame.locator("#lang").click()
+    expect(frame.locator("#result .status")).to_have_text("可獲批較低金額")
+    expect(frame.locator("#result")).to_contain_text("$8,700.00")
+    frame.locator("#lang").click()
     frame.locator("#accept").click()
     expect(frame.locator("#result")).to_contain_text("Offer accepted")
     page.set_viewport_size({"width": 320, "height": 750})
     frame.locator("#case").select_option("LC-06")
+    frame.locator("#amount").fill("40000")
     layout()
     check("Manual review")
     print("PASS • loan steps, calculator, language, mobile layout, decisions and receipt")
