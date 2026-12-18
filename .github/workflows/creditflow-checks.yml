@@ -1,0 +1,36 @@
+name: CreditFlow checks
+on:
+  push:
+    branches: [creditflow-modules-2-3]
+    paths:
+      - 'creditflow/**'
+      - 'models/scorecard_spec.json'
+      - 'src/score.py'
+      - '.github/workflows/creditflow-checks.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen model and policy cases
+        run: node creditflow/check.cjs
+      - name: Install application and test dependencies
+        run: python -m pip install -r creditflow/requirements.txt playwright
+      - name: Compare Python and browser scorers
+        run: python creditflow/check_parity.py
+      - name: Check Streamlit in Chromium
+        run: |
+          python -m playwright install chromium
+          python -m streamlit run creditflow/app.py --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:8501/_stcore/health
+          python creditflow/check_browser.py
