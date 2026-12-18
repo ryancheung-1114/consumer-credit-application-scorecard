@@ -13,8 +13,45 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     frame = page.frame_locator('iframe[src*="creditflow"]')
     expect(frame.locator("#mode")).to_contain_text("Customer demo", timeout=30000)
     expect(frame.locator("#traceTab")).to_have_count(0)
-
+    expect(frame.locator("#payment")).to_have_text("$341.78")
+    def layout():
+        size = frame.locator("body").evaluate("el => [el.scrollWidth, el.clientWidth]")
+        assert size[0] <= size[1]+1, size
+        assert frame.locator("#loan").evaluate("""el=>[...el.querySelectorAll('button,select')].every(
+            b=>b.scrollWidth<=b.clientWidth+2)""")
+    def shot(name):
+        import base64
+        import sys
+        if sys.version_info.minor != 14:
+            return
+        page.wait_for_timeout(500)
+        jpeg=page.screenshot(type="jpeg",quality=65,full_page=True)
+        data=base64.b64encode(jpeg).decode()
+        for pos in range(0,len(data),4000):
+            print("PREVIEW_"+name+"="+data[pos:pos+4000])
+    layout()
+    shot("DESKTOP")
+    frame.locator("#plus").click()
+    expect(frame.locator("#amount")).to_have_value("10,100")
+    frame.locator("#minus").click()
+    frame.locator("#amount").fill("8123")
+    expect(frame.locator("#submit")).to_be_disabled()
+    frame.locator('[data-amount="20000"]').click()
+    expect(frame.locator("#amount")).to_have_value("20,000")
+    frame.locator("#range").press("ArrowRight")
+    expect(frame.locator("#amount")).to_have_value("20,100")
+    frame.locator('[data-amount="10000"]').click()
+    frame.locator("#t60").click()
+    expect(frame.locator("#payment")).to_have_text("$232.68")
+    frame.locator("#t36").click()
+    frame.locator("#submit").click()
+    frame.locator("#income").fill("0")
+    expect(frame.locator("#submit")).to_be_disabled()
+    frame.locator("#reset").click()
+    frame.locator("#back").click()
     def check(status):
+        frame.locator("#submit").click()
+        expect(frame.locator("#details")).to_be_visible()
         frame.locator("#submit").click()
         expect(frame.locator("#result .status")).to_have_text(status, timeout=20000)
 
@@ -26,18 +63,27 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
     doc = json.loads(receipt.read_text())
     assert set(doc) == {"simulation", "application"}
     assert "scorecard" not in str(doc) and "util" not in str(doc)
+    frame.locator("#edit").click()
     frame.locator("#t60").click()
     check("Declined")
     page.set_viewport_size({"width": 390, "height": 844})
     frame.locator("#case").select_option("LC-03")
+    frame.locator("#lang").click()
+    expect(frame.locator("#heading")).to_have_text("私人貸款試算")
+    expect(frame.locator("#amount")).to_have_value("25,000")
+    layout()
+    shot("MOBILE")
+    frame.locator("#lang").click()
     check("Counteroffer")
     expect(frame.locator("#result")).to_contain_text("$8,700.00")
+    shot("OFFER")
     frame.locator("#accept").click()
     expect(frame.locator("#result")).to_contain_text("Offer accepted")
+    page.set_viewport_size({"width": 320, "height": 750})
     frame.locator("#case").select_option("LC-06")
+    layout()
     check("Manual review")
-    print("PASS • detached customer UI and minimal application receipt")
-
+    print("PASS • loan steps, calculator, language, mobile layout, decisions and receipt")
     risk = browser.new_page()
     risk.set_default_timeout(20000)
     risk.goto("http://127.0.0.1:8502")
