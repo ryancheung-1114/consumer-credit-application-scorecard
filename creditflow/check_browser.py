@@ -115,7 +115,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
         risk.get_by_role("button", name="Record decision").click()
         expect(risk.get_by_text("Officer · Documents requested", exact=True)).to_be_visible()
         risk.get_by_text("Import a demo application",exact=True).click()
-        risk.locator('input[type=file]').set_input_files(receipt)
+        risk.locator('input[type=file]').first.set_input_files(receipt)
         risk.get_by_role("button",name="Import & rescore").click()
         expect(risk.get_by_text("554.54",exact=True).first).to_be_visible()
         risk.get_by_role("tab",name="Risk strategy").click()
@@ -125,6 +125,19 @@ with sync_playwright() as playwright, TemporaryDirectory() as tmp:
         slider.press("ArrowRight")
         expect(risk.get_by_text("43,370",exact=True).first).to_be_visible()
         errors()
+        risk.get_by_role("tab", name="Policy lab").click()
+        expect(risk.get_by_text("Offered limit $8,700 → $1,400", exact=False)).to_be_visible()
+        risk.get_by_text("Edit decision rules & risk appetite", exact=True).click()
+        risk.get_by_role("button", name="Reset to champion").click()
+        expect(risk.get_by_text("Offered limit $8,700 → $8,700", exact=False)).to_be_visible()
+        risk.get_by_role("button", name="Try 35% DSR").click()
+        expect(risk.get_by_text("Offered limit $8,700 → $1,400", exact=False)).to_be_visible()
+        with risk.expect_download() as download:
+            risk.get_by_text("Save challenger JSON", exact=True).click()
+        rules = json.loads(download.value.path().read_text())
+        assert rules["rules"]["dsr_pct"] == 35
+        errors()
+        print("PASS • authenticated Policy lab, DSR change, reset and JSON export")
         risk.get_by_role("button",name="Sign out").click()
         expect(risk.get_by_label("Staff passphrase",exact=True)).to_be_visible()
     except Exception:

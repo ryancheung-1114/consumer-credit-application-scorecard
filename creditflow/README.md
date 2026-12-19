@@ -5,7 +5,7 @@ Only use fictional applicants. Both servers call the original Python scorecard t
 | Audience | Entry point | Capability |
 | --- | --- | --- |
 | Customer | `creditflow/app.py` | Estimate payment, check eligibility, accept a simulated offer, download application JSON |
-| Staff | [creditflow/risk_app.py](https://share.streamlit.io/deploy?repository=ryancheung-1114%2Fconsumer-credit-application-scorecard&branch=creditflow-modules-2-3&mainModule=creditflow%2Frisk_app.py) | Underwriting workbench, decision trace, officer review, strategy and monitoring |
+| Staff | [creditflow/risk_app.py](https://share.streamlit.io/deploy?repository=ryancheung-1114%2Fconsumer-credit-application-scorecard&branch=creditflow-modules-2-3&mainModule=creditflow%2Frisk_app.py) | Underwriting workbench, decision trace, officer review, strategy, monitoring and Policy lab |
 
 ## Deploy the staff console
 
@@ -42,13 +42,24 @@ The previous standalone [research demo](web/index.html) is retained as an offlin
 | LC-06 | Refer for incomplete bureau data and untrained input |
 | LC-07 | Same points as LC-01, 33.32% P(Bad), 60 months, decline |
 
+## Policy lab · staff simulation
+
+1. Sign in and open **Policy lab**. The initial challenger lowers peak DSR from 40% to 35%. LC-03's monthly room changes from $300 to $50 and its offer from $8,700 to $1,400. The model score stays fixed. Inspect the migration table and export per-case decisions, reasons, limits and economics.
+2. Expand **Edit decision rules & risk appetite**. Change eligibility, score cut-off (0 disables), repayment capacity, grade ceilings, annual rates or the loan RAROC floor. A–D ceilings are inclusive. D is referred and E declined. Use **Save challenger JSON** to keep rules and limits. Restore a saved file with **Load policy JSON**. Reset reloads the champion and default limits. No write to the customer app, Git or officer history occurs.
+3. Choose the workbench before officer actions, 486 deterministic stress combinations, or fictional CSV records. Download the template for exact headers. Each ID is unique, starts with a letter or digit and allows letters, digits, underscores and hyphens (40 characters max). Use a known purpose, 36 or 60 months, dollars for amounts, annual income, monthly debt excluding housing and monthly housing separately. Enter utilisation in percentage points, enquiries as whole numbers and bankruptcy as True or False. Leave missing utilisation or enquiries blank. The server always recomputes scores. Keep all real applicant data out of this demo.
+4. Compare offered balances, predicted Bad weighted by offered principal, expected loss, portfolio RAROC and economic profit at full take-up. No offer means zero contribution. Aggregate RAROC divides total net by total capital-years. The 12% capital charge is fixed, even if the minimum acceptable loan RAROC changes.
+5. Review the risk/return chart and the candidate table. The search varies DSR by ±5 percentage points and tests the selected score floor plus 550, 560 and 570. Other challenger settings stay fixed. The champion is always included. WATCH is eligible. STOP excludes candidates at or above the Bad stop, above the batch loss budget, below either floor, with zero offers or with non-positive economic profit. These are simulated controls. The selected candidate only updates the comparison when requested. Results apply to the tested grid and batch.
+6. For recorded outcomes, open **Risk strategy**. The historical table covers 84,175 funded loans. Its aggregate cut-offs cannot support joint rule replay or estimate an applicant approval rate. All Policy lab cases are fictional and separate from those historical results.
+
+The champion lives in [credit_policy.json](credit_policy.json). The two staff exports use fractions for rates and USD for money in CSV, whole percentage points in the policy JSON. Run `python creditflow/check_policy.py` to test policy replay separately.
+
 ## Scope and assumptions
 
 * Source model version at creation is `d95c6c7d7897e898fd4ae5fe5574580c10f08753`. Historical target is recorded Charged Off or Default against Fully Paid in originated individual standard-policy loans. Follow-up varies. The 2014 term intercepts apply to 36 and 60 months. The model gives neither a 12-month default probability nor a current all-applicant loss forecast.
 * Pre-loan DTI is approximated from monthly non-mortgage payments / gross monthly income in percentage points rounded to two decimals. LC-01 uses $988.27 / ($68,000 / 12) to reproduce 17.44. The mortgage enters the affordability check separately. Existing obligations remain in place even when the purpose is debt consolidation. No FICO, employment, home ownership or requested amount term was added to the five predictors.
 * The **POLICY** object in `web/index.html` is illustrative. The model coefficients and bin boundaries are frozen. Prices, cutoffs, capacity and economics have no claim to optimality or regulatory approval. The initial 14% quote is indicative. The final quote uses the selected grade and term.
 * Independent bankruptcy and income rules take priority, then data and bureau referrals, then the grade by unrounded contract probability. A/B/C use 10/14/19% nominal annual rates up to 8/14/20% P(Bad). Refer above 20% through 30%, decline above 30%. Missing utilisation has a trained model bin but still triggers a separate policy referral. Untrained bins always prevent automatic offers.
-* For USD 1,000–40,000 search down from the request in $100 increments. Compute monthly interest on declining principal, round instalments and interest to cents, adjust the final payment, then enforce a peak DSR of 40%. Check the economic hurdle on the largest affordable candidate. Reprice after a change of term. A change of amount alone leaves the five raw model fields unchanged.
+* For USD 1,000–40,000 select the largest affordable amount up to the request in $100 increments. Compute monthly interest on declining principal, round instalments and interest to cents, adjust the final payment, then enforce a peak DSR of 40%. Check the economic hurdle on the largest affordable candidate. Reprice after a change of term. A change of amount alone leaves the five raw model fields unchanged.
 * Approximate loss = P(Bad) × 70% LGD × 60% of principal. Balance-years = sum of monthly opening principal / 12. Net = scheduled interest − 5.5% × balance-years − loss. Indicative RAROC = net / (10% × balance-years). Refer if net falls short of a 12% annual hurdle on those capital-years. This proxy ignores default timing, prepayment, foregone interest, recovery timing and taxes. It can overstate returns.
 * The hosted customer app evaluates the demo policy in Python. The historical offline reference uses JavaScript. Real underwriting would require controlled server-side decisions, independently validated data, approvals, security, fairness review and monitoring.
 

@@ -1,4 +1,5 @@
 """Policy regression checks with the previous demo profiles."""
+from check_policy import check as check_policy
 from lending import CASES, assess, public_reply, review_case
 
 expected = ["Approved", "Approved", "Counteroffer", "Manual review", "Declined", "Manual review", "Declined"]
@@ -27,3 +28,4 @@ for case, action, value, note in [
         continue
     raise AssertionError("Unexpected override")
 print("PASS • policy decisions, visibility, hard stops, review and limit controls")
+check_policy()

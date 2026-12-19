@@ -1,4 +1,6 @@
 """Shared server-side policy for the two RyanCredit demo apps. Fictional data only."""
+from bisect import bisect_right
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
@@ -21,8 +23,8 @@ CASES = {a["id"]: a for a in json.loads('''[{"id":"LC-01","amount":10000,"term":
 {"id":"LC-06","amount":8000,"term":36,"purpose":"car","income":76000,"debt":750,"housing":0,"util":35,"inq":null,"bankrupt":false},
 {"id":"LC-07","amount":10000,"term":60,"purpose":"debt_consolidation","income":68000,"debt":988.27,"housing":0,"util":50,"inq":2,"bankrupt":false}]''')}
 FIELDS = ("id", "amount", "term", "purpose", "income", "debt", "housing")
-GRADES = [("A", .08, 10), ("B", .14, 14), ("C", .20, 19), ("D", .30, None), ("E", 1, None)]
-CAP = .40
+CHAMPION = json.loads(Path(__file__).with_name("credit_policy.json").read_text(encoding="utf-8"))
+CAP = CHAMPION["dsr_pct"] / 100
 
 
 def clean(raw):
@@ -32,6 +34,11 @@ def clean(raw):
     a = {k: raw[k] for k in FIELDS}
     if not isinstance(a["id"], str) or a["id"] not in CASES:
         raise ValueError("Unknown demo profile.")
+    validate_terms(a)
+    return {**CASES[a["id"]], **a}
+
+
+def validate_terms(a):
     if not isinstance(a["purpose"], str) or a["purpose"] not in MODEL["binning_rules"]["purpose"]["mapping"]:
         raise ValueError("Invalid loan purpose.")
     if type(a["term"]) is not int or a["term"] not in (36, 60):
@@ -44,10 +51,10 @@ def clean(raw):
             raise ValueError("Invalid financial details.")
     if a["income"] <= 0:
         raise ValueError("Annual income must be positive.")
-    return {**CASES[a["id"]], **a}
 
 
-def schedule(amount, rate, term):
+@lru_cache(maxsize=32000)
+def _schedule(amount, rate, term):
     """Nominal annual rate in whole percent. Interest and payments rounded to cents."""
     balance = amount * 100
     r = rate / 1200
@@ -64,6 +71,16 @@ def schedule(amount, rate, term):
                 interest=interest/100, exposure=exposure)
 
 
+def schedule(amount, rate, term):
+    # Only generic repayment schedules are shared across users.
+    return _schedule(amount, rate, term).copy()
+
+
+@lru_cache(maxsize=80)
+def payment_steps(rate, term):
+    return tuple(_schedule(n, rate, term)["peak"] for n in range(1000, 40001, 100))
+
+
 def quote(a, amount, rate, prob):
     q = schedule(amount, rate, a["term"])
     q["dsr"] = (a["debt"] + a["housing"] + q["peak"]) * 12 / a["income"]
@@ -74,18 +91,30 @@ def quote(a, amount, rate, prob):
                    raroc=net/(years*.10), surplus=net-years*.10*.12)
 
 
-def assess(raw, cleared=False):
-    a = clean(raw)
+def model_inputs(a):
     dti = Decimal(round(a["debt"] * 100)) * 1200 / Decimal(round(a["income"] * 100))
     x = dict(annual_inc=a["income"], dti=float(dti.quantize(Decimal(".01"), rounding=ROUND_HALF_UP)),
              purpose=a["purpose"], revol_util=a["util"], inq_last_6mths=a["inq"], term_months=a["term"])
+    return x
+
+
+def assess(raw, cleared=False):
+    a = clean(raw)
+    x = model_inputs(a)
     s = score_applications(pd.DataFrame([x], dtype="string"), MODEL).iloc[0].to_dict()
+    return decide(a, x, s, CHAMPION, cleared=cleared)
+
+
+def decide(a, x, s, rules, *, cleared=False):
+    """Replay one frozen score. Only the workbench can clear soft alerts."""
     p = s["probability_bad"]
     if not math.isfinite(p) or not 0 <= p <= 1:
         raise ValueError("Scoring error.")
-    grade, _, rate = next(g for g in GRADES if p <= g[1])
-    room = a["income"]/12 * CAP - a["debt"] - a["housing"]
-    case = dict(application=a, inputs=x, scorecard=s, grade=grade, policy=VERSION,
+    grade = next((g for g in "ABCD" if p <= rules[g.lower()+"_max_pct"]/100), "E")
+    rate = rules.get(grade.lower()+"_rate_pct")
+    room = a["income"]/12 * (rules["dsr_pct"]/100) - a["debt"] - a["housing"]
+    policy = VERSION if rules == CHAMPION else "Challenger"
+    case = dict(application=a, inputs=x, scorecard=s, grade=grade, policy=policy,
                 room=room, offer=None, economics=None, requested=None)
 
     def finish(status, *codes):
@@ -93,8 +122,9 @@ def assess(raw, cleared=False):
 
     hard, review = [], []
     if a["bankrupt"]:
-        hard.append("R01 · Bankruptcy record")
-    if a["income"] < 20000:
+        target = hard if rules["bankruptcy"] == "Declined" else review
+        target.append("R01 · Bankruptcy record")
+    if a["income"] < rules["min_income"]:
         hard.append("R02 · Income below minimum")
     if hard:
         return finish("Declined", *hard)
@@ -105,27 +135,30 @@ def assess(raw, cleared=False):
     if review:
         return finish("Manual review", *review)
     if not cleared:
-        if a["inq"] >= 6:
+        if a["inq"] >= rules["inq_from"]:
             review.append("R05 · Recent enquiries")
-        if a["util"] > 90:
+        if a["util"] > rules["util_over_pct"]:
             review.append("R06 · High utilisation")
         if review:
             return finish("Manual review", *review)
+    if rules["min_score"] and s["score"] < rules["min_score"]:
+        return finish("Declined", "R13 · Score below cut-off")
     if grade == "E":
         return finish("Declined", "R07 · Risk ceiling")
     if grade == "D":
         return finish("Manual review", "R08 · No standard price for grade D")
-    for amount in range(a["amount"], 999, -100):
-        q = schedule(amount, rate, a["term"])
-        if amount == a["amount"]:
-            case["requested"] = dict(q, dsr=(a["debt"]+a["housing"]+q["peak"])*12/a["income"])
-        if q["peak"] <= room + 1e-9:
-            break
-    else:
+    amount = a["amount"]
+    q = schedule(amount, rate, a["term"])
+    case["requested"] = dict(q, dsr=(a["debt"]+a["housing"]+q["peak"])*12/a["income"])
+    if q["peak"] > room + 1e-9:
+        steps = bisect_right(payment_steps(rate, a["term"]), room + 1e-9)
+        amount = 900 + 100 * steps
+    if amount < 1000:
         return finish("Declined", "R09 · Insufficient capacity")
     q, econ = quote(a, amount, rate, p)
     case["economics"] = econ
-    if econ["surplus"] < 0:
+    # Keep the economic capital charge fixed across scenarios.
+    if econ["raroc"] < rules["min_raroc_pct"]/100:
         return finish("Manual review", "R10 · Return below hurdle")
     case["offer"] = q
     if amount < a["amount"]:

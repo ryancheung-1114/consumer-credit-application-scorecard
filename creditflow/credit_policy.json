@@ -1,0 +1,16 @@
+{
+  "min_income": 20000,
+  "bankruptcy": "Declined",
+  "inq_from": 6,
+  "util_over_pct": 90,
+  "min_score": 0,
+  "dsr_pct": 40,
+  "a_max_pct": 8,
+  "b_max_pct": 14,
+  "c_max_pct": 20,
+  "d_max_pct": 30,
+  "a_rate_pct": 10,
+  "b_rate_pct": 14,
+  "c_rate_pct": 19,
+  "min_raroc_pct": 12
+}

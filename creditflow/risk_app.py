@@ -152,7 +152,7 @@ def workbench():
         debt = a["debt"] + a["housing"]
         st.table(pd.DataFrame([
             ("Gross monthly income",money(a["income"]/12)), ("Debt incl. mortgage",money(debt)),
-            ("Existing DSR",f"{debt*12/a['income']:.2%}"), ("Monthly headroom at 40%",money(case["room"])),
+            ("Existing DSR",f"{debt*12/a['income']:.2%}"), (f"Monthly headroom at {CAP:.0%}",money(case["room"])),
             ("Requested peak DSR",f"{case['requested']['dsr']:.2%}" if case["requested"] else "Not quoted"),
             ("Bankruptcy record","Yes" if a["bankrupt"] else "No")], columns=["Measure","Value"]).set_index("Measure"))
     with right:
@@ -301,8 +301,11 @@ def dashboard():
              ("Current offer rate",f"{len(offers)/len(cases):.1%}"),("Current limits",money(sum(q["amount"] for q in offers)))])
     st.caption(f"{len(cases)} cases · {len(state.events)} officer actions · {sum(e['override'] for e in state.events)} actions differed from the system result.")
 
-tab2, tab3 = st.tabs(["Underwriting workbench","Risk strategy"])
+tab2, tab3, tab4 = st.tabs(["Underwriting workbench","Risk strategy","Policy lab"])
 with tab2:
     workbench()
 with tab3:
     dashboard()
+with tab4:
+    from policy_lab import policy_lab
+    policy_lab(state.cases)
